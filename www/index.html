@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#A51C30" />
+  <title>Edriis — Reader</title>
+  <style>
+    :root {
+      --crimson: #A51C30;
+      --gold: #F4B41A;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #0d1117;
+      --muted: #57606a;
+      --border: #e2e6ed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--crimson);
+      color: #fff;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 10px rgba(165, 28, 48, 0.25);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.3px;
+    }
+    .badge {
+      background: var(--gold);
+      color: #111827;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    main {
+      flex: 1;
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+    }
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      line-height: 1.75;
+      font-family: inherit;
+      resize: vertical;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--crimson); color: #fff; }
+    .btn-secondary { background: #eff1f5; color: var(--text); }
+    .status { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Edriis</h1>
+    <span class="badge">v1.0 APK</span>
+  </header>
+
+  <main>
+    <div class="card">
+      <textarea id="readerInput" dir="auto" placeholder="متن فارسی یا انگلیسی خود را اینجا پیست کنید تا با صدای مرورگر/گوشی خوانده شود…"></textarea>
+      <div class="controls">
+        <button class="btn-primary" id="playBtn">▶ پخش</button>
+        <button class="btn-secondary" id="pauseBtn">⏸ مکث</button>
+        <button class="btn-secondary" id="stopBtn">■ توقف</button>
+        <label style="font-size:13px; display:flex; align-items:center; gap:6px; margin-right:auto;">
+          سرعت:
+          <input id="rateRange" type="range" min="0.6" max="2.5" step="0.1" value="1.0" />
+          <span id="rateVal">1.0x</span>
+        </label>
+      </div>
+      <div class="status" id="statusText">آماده برای خواندن متن.</div>
+    </div>
+  </main>
+
+  <script>
+    const input = document.getElementById('readerInput');
+    const statusText = document.getElementById('statusText');
+    const rateRange = document.getElementById('rateRange');
+    const rateVal = document.getElementById('rateVal');
+
+    rateRange.addEventListener('input', () => {
+      rateVal.textContent = Number(rateRange.value).toFixed(1) + 'x';
+    });
+
+    document.getElementById('playBtn').addEventListener('click', () => {
+      const text = input.value.trim();
+      if (!text) {
+        statusText.textContent = 'لطفاً ابتدا متنی وارد کنید.';
+        return;
+      }
+      if (!('speechSynthesis' in window)) {
+        statusText.textContent = 'این مرورگر از خواندن متن پشتیبانی نمی‌کند.';
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = parseFloat(rateRange.value);
+      utter.onstart = () => statusText.textContent = 'در حال خواندن…';
+      utter.onend = () => statusText.textContent = 'پایان خواندن.';
+      utter.onerror = () => statusText.textContent = 'خطا در پخش صدا.';
+      window.speechSynthesis.speak(utter);
+    });
+
+    document.getElementById('pauseBtn').addEventListener('click', () => {
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.pause();
+        statusText.textContent = 'متوقف موقت.';
+      }
+    });
+
+    document.getElementById('stopBtn').addEventListener('click', () => {
+      window.speechSynthesis.cancel();
+      statusText.textContent = 'توقف کامل.';
+    });
+
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
